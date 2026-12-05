@@ -49,6 +49,16 @@ El gateway escucha en `http://localhost:8080` y conserva las rutas `/api/...` de
 
 Al iniciar, `roles-service` crea los roles usados por PagoFlex si todavía no existen: `1 Agente`, `2 Ejecutivo` y `3 Usuario Final`.
 
+`usuarios-service` crea estas cuentas de demostración en MySQL al iniciar, solo si aún no existen:
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Usuario Final | `usuario@gmail.com` | `Password123*` |
+| Agente | `agente@pagoflex.com` | `Password123*` |
+| Ejecutivo | `ejecutivo@pagoflex.com` | `Password123*` |
+
+La carga requiere que `roles-service` esté disponible al iniciar `usuarios-service`. Se puede desactivar con `DEMO_USERS_ENABLED=false`.
+
 ## Endpoints disponibles
 
 ### Roles — `http://localhost:8081`
