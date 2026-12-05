@@ -43,6 +43,8 @@ Inicia los demás servicios en terminales separadas (roles primero para atender 
 
 Los puertos, conexión y URL del servicio de roles se pueden cambiar con las variables `SERVER_PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ROLES_SERVICE_URL` y `EUREKA_URL` (por defecto `http://localhost:8761/eureka/`).
 
+Swagger UI centralizado disponible en `http://localhost:8080/swagger-ui.html`. Permite elegir cualquiera de los ocho servicios; cada servicio también expone su propia interfaz en `http://localhost:<puerto>/swagger-ui.html` y su especificación OpenAPI en `/v3/api-docs`.
+
 El gateway escucha en `http://localhost:8080` y conserva las rutas `/api/...` de cada servicio. Por ejemplo, `GET http://localhost:8080/api/roles` se enruta a `roles-service`; las rutas de los ocho servicios se balancean usando su nombre registrado en Eureka.
 
 Al iniciar, `roles-service` crea los roles usados por PagoFlex si todavía no existen: `1 Agente`, `2 Ejecutivo` y `3 Usuario Final`.
