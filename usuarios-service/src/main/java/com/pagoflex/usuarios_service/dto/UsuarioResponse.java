@@ -8,7 +8,10 @@ public record UsuarioResponse(
         String ciudad,
         Long rolId,
         String rolNombre,
-        String avatarUrl
+        String avatarUrl,
+        String accessToken,
+        String tokenType,
+        Long expiresInSeconds
 ) {
 
 }

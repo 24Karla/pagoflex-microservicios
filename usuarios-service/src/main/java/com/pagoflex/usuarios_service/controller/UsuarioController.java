@@ -14,6 +14,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,7 +42,8 @@ public class UsuarioController {
     }
 
     @GetMapping("/{id}")
-    public UsuarioResponse obtener(@PathVariable Long id) {
+    public UsuarioResponse obtener(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        verificarPropietarioOEjecutivo(id, jwt);
         return usuarioService.obtener(id);
     }
 
@@ -61,7 +65,9 @@ public class UsuarioController {
 
     @PutMapping("/{id}/contrasena")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cambiarContrasena(@PathVariable Long id, @RequestBody CambiarContrasenaRequest datos) {
+    public void cambiarContrasena(@PathVariable Long id, @RequestBody CambiarContrasenaRequest datos,
+                                  @AuthenticationPrincipal Jwt jwt) {
+        verificarPropietarioOEjecutivo(id, jwt);
         usuarioService.cambiarContrasena(id, datos);
     }
 
@@ -72,17 +78,29 @@ public class UsuarioController {
     }
 
     @PostMapping(value = "/{id}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public UsuarioResponse subirAvatar(@PathVariable Long id, @RequestPart("archivo") MultipartFile archivo)
+    public UsuarioResponse subirAvatar(@PathVariable Long id, @RequestPart("archivo") MultipartFile archivo,
+                                       @AuthenticationPrincipal Jwt jwt)
             throws IOException {
+        verificarPropietarioOEjecutivo(id, jwt);
         return usuarioService.subirAvatar(id, archivo);
     }
 
     @GetMapping(value = "/{id}/avatar", produces = MediaType.IMAGE_JPEG_VALUE)
-    public ResponseEntity<Resource> obtenerAvatar(@PathVariable Long id) throws IOException {
+    public ResponseEntity<Resource> obtenerAvatar(@PathVariable Long id,
+                                                  @AuthenticationPrincipal Jwt jwt) throws IOException {
+        verificarPropietarioOEjecutivo(id, jwt);
         Resource avatar = usuarioService.obtenerAvatar(id);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
                 .contentType(MediaType.IMAGE_JPEG)
                 .body(avatar);
+    }
+
+    private void verificarPropietarioOEjecutivo(Long id, Jwt jwt) {
+        List<String> roles = jwt.getClaimAsStringList("roles");
+        boolean ejecutivo = roles != null && roles.contains("EJECUTIVO");
+        if (!ejecutivo && !jwt.getSubject().equals(id.toString())) {
+            throw new AccessDeniedException("No tienes permiso para acceder a esta cuenta.");
+        }
     }
 }
