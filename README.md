@@ -45,6 +45,14 @@ Los puertos, conexión y URL del servicio de roles se pueden cambiar con las var
 
 Swagger UI centralizado disponible en `http://localhost:8080/swagger-ui.html`. Permite elegir cualquiera de los ocho servicios; cada servicio también expone su propia interfaz en `http://localhost:<puerto>/swagger-ui.html` y su especificación OpenAPI en `/v3/api-docs`.
 
+### Autenticación JWT en Swagger
+
+El inicio de sesión `POST /api/usuarios/login` valida correo y contraseña y devuelve un `accessToken` firmado, el rol y `expiresInSeconds` (validez de una hora). En Swagger, abre ese endpoint, envía por ejemplo `usuario@gmail.com` y `Password123*`, copia `accessToken`, pulsa **Authorize** y pega el token. Swagger lo enviará como `Authorization: Bearer <token>` a los siguientes endpoints. El endpoint de login y el registro de Usuario Final quedan públicos.
+
+Las mutaciones de empresas y compromisos, y la gestión de cuentas existentes, requieren rol Ejecutivo. Los pagos y la creación de reportes requieren Usuario Final; la gestión de recomendaciones y reportes requiere Agente. La API valida el token y el rol, aunque la petición no provenga de Swagger.
+
+Todos los servicios deben usar el mismo secreto JWT. En desarrollo hay un secreto local predeterminado; configura `PAGOFLEX_JWT_SECRET` con una clave aleatoria propia de al menos 32 bytes y el mismo valor en cada proceso. No uses el secreto predeterminado en producción. Los tokens caducan después de una hora.
+
 El gateway escucha en `http://localhost:8080` y conserva las rutas `/api/...` de cada servicio. Por ejemplo, `GET http://localhost:8080/api/roles` se enruta a `roles-service`; las rutas de los ocho servicios se balancean usando su nombre registrado en Eureka.
 
 Al iniciar, `roles-service` crea los roles usados por PagoFlex si todavía no existen: `1 Agente`, `2 Ejecutivo` y `3 Usuario Final`.
