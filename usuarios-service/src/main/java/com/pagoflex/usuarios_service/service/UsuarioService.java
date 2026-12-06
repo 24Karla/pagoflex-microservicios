@@ -9,14 +9,11 @@ import com.pagoflex.usuarios_service.dto.RolDto;
 import com.pagoflex.usuarios_service.dto.UsuarioResponse;
 import com.pagoflex.usuarios_service.model.Usuario;
 import com.pagoflex.usuarios_service.repository.UsuarioRepository;
-import com.pagoflex.usuarios_service.security.JwtTokenService;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,7 +30,6 @@ public class UsuarioService {
     private final RolCLiente rolCliente;
     private final PasswordEncoder passwordEncoder;
     private final AlmacenamientoService almacenamientoService;
-    private final JwtTokenService jwtTokenService;
 
     public List<UsuarioResponse> listar(String buscar) {
         List<Usuario> usuarios = vacio(buscar)
@@ -66,12 +62,7 @@ public class UsuarioService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese RUT ya está registrado");
         }
 
-        boolean ejecutivo = esEjecutivoAutenticado();
-        if (!ejecutivo && datos.rolId() != null && !ROL_USUARIO.equals(datos.rolId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "El registro público solo permite crear cuentas de Usuario Final");
-        }
-        Long rolId = ejecutivo && datos.rolId() != null ? datos.rolId() : ROL_USUARIO;
+        Long rolId = datos.rolId() == null ? ROL_USUARIO : datos.rolId();
         validarRol(rolId);
         Usuario nuevo = Usuario.builder()
                 .nombre(datos.nombre().trim())
@@ -97,8 +88,7 @@ public class UsuarioService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo determinar el rol de la cuenta");
         }
-        JwtTokenService.TokenEmitido token = jwtTokenService.emitir(usuario, rol);
-        return aRespuesta(usuario, rol, token);
+        return aRespuesta(usuario, rol);
     }
 
     public UsuarioResponse actualizar(Long id, ActualizarUsuarioRequest datos) {
@@ -176,21 +166,12 @@ public class UsuarioService {
 
     private UsuarioResponse aRespuesta(Usuario usuario) {
         RolDto rol = rolCliente.obtener(usuario.getRolId());
-        return aRespuesta(usuario, rol, null);
+        return aRespuesta(usuario, rol);
     }
 
-    private UsuarioResponse aRespuesta(Usuario usuario, RolDto rol, JwtTokenService.TokenEmitido token) {
+    private UsuarioResponse aRespuesta(Usuario usuario, RolDto rol) {
         return new UsuarioResponse(usuario.getId(), usuario.getNombre(), usuario.getRut(), usuario.getCuenta(),
-                usuario.getCiudad(), usuario.getRolId(), rol == null ? "" : rol.nombre(), usuario.getAvatarUrl(),
-                token == null ? null : token.accessToken(),
-                token == null ? null : token.tokenType(),
-                token == null ? null : token.expiresInSeconds());
-    }
-
-    private boolean esEjecutivoAutenticado() {
-        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
-        return autenticacion != null && autenticacion.getAuthorities().stream()
-                .anyMatch(autoridad -> "ROLE_EJECUTIVO".equals(autoridad.getAuthority()));
+                usuario.getCiudad(), usuario.getRolId(), rol == null ? "" : rol.nombre(), usuario.getAvatarUrl());
     }
 
     private boolean vacio(String texto) {
