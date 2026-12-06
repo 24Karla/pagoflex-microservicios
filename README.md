@@ -45,13 +45,11 @@ Los puertos, conexión y URL del servicio de roles se pueden cambiar con las var
 
 Swagger UI centralizado disponible en `http://localhost:8080/swagger-ui.html`. Permite elegir cualquiera de los ocho servicios; cada servicio también expone su propia interfaz en `http://localhost:<puerto>/swagger-ui.html` y su especificación OpenAPI en `/v3/api-docs`.
 
-### Autenticación JWT en Swagger
+### Inicio de sesión y acceso a la API
 
-El inicio de sesión `POST /api/usuarios/login` valida correo y contraseña y devuelve un `accessToken` firmado, el rol y `expiresInSeconds` (validez de una hora). En Swagger, abre ese endpoint, envía por ejemplo `usuario@gmail.com` y `Password123*`, copia `accessToken`, pulsa **Authorize** y pega el token. Swagger lo enviará como `Authorization: Bearer <token>` a los siguientes endpoints. El endpoint de login y el registro de Usuario Final quedan públicos.
+`POST /api/usuarios/login` valida el correo y la contraseña y devuelve los datos del usuario. Las rutas de los microservicios no requieren autenticación y Swagger no necesita el botón **Authorize**. Los roles siguen almacenándose como datos del usuario, pero no se usan para autorizar solicitudes.
 
-Las mutaciones de empresas y compromisos, y la gestión de cuentas existentes, requieren rol Ejecutivo. Los pagos y la creación de reportes requieren Usuario Final; la gestión de recomendaciones y reportes requiere Agente. La API valida el token y el rol, aunque la petición no provenga de Swagger.
-
-Todos los servicios deben usar el mismo secreto JWT. En desarrollo hay un secreto local predeterminado; configura `PAGOFLEX_JWT_SECRET` con una clave aleatoria propia de al menos 32 bytes y el mismo valor en cada proceso. No uses el secreto predeterminado en producción. Los tokens caducan después de una hora.
+Esta configuración permite conectar la app móvil actual sin agregar encabezados de autorización. Usa el backend solo en un entorno de desarrollo o red privada controlada: las solicitudes no tienen autenticación ni autorización.
 
 El gateway escucha en `http://localhost:8080` y conserva las rutas `/api/...` de cada servicio. Por ejemplo, `GET http://localhost:8080/api/roles` se enruta a `roles-service`; las rutas de los ocho servicios se balancean usando su nombre registrado en Eureka.
 
@@ -165,6 +163,22 @@ Ejemplo de registro:
 ```
 
 La app Android puede apuntar a `http://10.0.2.2:8080/` desde el emulador Android para usar el gateway. En un teléfono físico, usa la dirección IP local del computador. Las URLs directas de los servicios (8081–8088) siguen disponibles para desarrollo. Los avatares se almacenan en `uploads/avatars` por defecto; se puede cambiar con `AVATAR_STORAGE_DIR`.
+
+### App Android y backend en computadores distintos
+
+La app Android no se conecta directamente a MySQL: Retrofit llama al API Gateway y los microservicios acceden a sus bases MySQL. Si el backend y Laragon están en el mismo computador, configura `DB_URL` con `localhost` en ese computador; la app solo necesita alcanzar el puerto 8080 del backend.
+
+En el computador que ejecuta backend y Laragon, inicia MySQL y configura cada servicio para la base local. Obtén la IP privada de ese computador en la red local (`ipconfig`) y permite conexiones entrantes al puerto TCP 8080 en el Firewall de Windows. Inicia Eureka, los servicios y el gateway. La app y el backend deben estar en la misma Wi-Fi/LAN; configura la URL del gateway en `app/build.gradle.kts` del proyecto Android usando la propiedad Gradle `pagoflex.gatewayUrl`, o en `local.properties`:
+
+```properties
+pagoflex.gatewayUrl=http://IP_DEL_PC_BACKEND:8080/
+```
+
+Por ejemplo, si `ipconfig` muestra `192.168.1.50`, usa `http://192.168.1.50:8080/`. Compila e instala de nuevo la app después de cambiarla. Para emulador Android en el mismo PC se conserva `http://10.0.2.2:8080/`. El build `debug` permite HTTP en la LAN; el build `release` requiere HTTPS.
+
+No habilites el puerto MySQL (3306) para la app ni para el computador del frontend: no lo necesita. Si Laragon/MySQL está en un tercer computador, los microservicios (no la app) requieren acceso de red a ese MySQL; entonces configura `DB_URL` con la IP privada de Laragon, limita el usuario MySQL al host del backend y permite 3306 solo desde ese host. No expongas 3306 a Internet.
+
+**Estado de integración de la app incluida en `pagoflex-main (5).zip`:** la URL de Retrofit y las rutas `/api/...` coinciden con el gateway y sus servicios. El login valida las credenciales y las rutas no exigen encabezados de autorización. El registro acepta el `rolId` indicado si existe en el servicio de roles.
 
 ## Para qué sirve cada carpeta
 
