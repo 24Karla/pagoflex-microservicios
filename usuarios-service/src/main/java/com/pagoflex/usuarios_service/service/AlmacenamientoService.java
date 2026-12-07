@@ -37,7 +37,7 @@ public class AlmacenamientoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes seleccionar una imagen");
         }
         if (archivo.getSize() > TAMANO_MAXIMO_BYTES) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "La imagen no puede superar 5 MB");
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "La imagen no puede superar 5 MB");
         }
 
         BufferedImage imagen = leerImagen(archivo);

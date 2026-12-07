@@ -22,8 +22,9 @@ Cada servicio tiene su propia base. `usuarios-service` guarda el identificador `
 ## Cómo iniciar
 
 1. Inicia MySQL en `localhost:3306`.
-2. Revisa `DB_USERNAME` y `DB_PASSWORD` en cada servicio si tus credenciales son distintas a `root` sin contraseña.
-3. Inicia `eureka-server` y luego los ocho microservicios. Cada microservicio se registra automáticamente en Eureka. Inicia `api-gateway` después de Eureka; puede iniciarse antes que los servicios.
+2. Usa Java 21 y revisa `DB_USERNAME` y `DB_PASSWORD` en cada servicio si tus credenciales son distintas a `root` sin contraseña.
+3. Para permitir conexiones desde Wi-Fi/LAN, deja `SERVER_ADDRESS=0.0.0.0` en cada proceso o usa el valor predeterminado configurado en cada servicio.
+4. Inicia `eureka-server` y luego los ocho microservicios. Cada microservicio se registra automáticamente en Eureka. Inicia `api-gateway` después de Eureka; puede iniciarse antes que los servicios.
 
 Inicia Eureka primero, desde la raíz del repositorio:
 
